@@ -178,13 +178,13 @@ function setKm(n){cancelAnimationFrame(kmRaf);const from=kmShown,t0=performance.
 // Estrada em perspectiva (pixel art, visual próprio inspirado em jogos de corrida antigos)
 const SKY=[['#5db8ff','#d6f0ff','#2e8b3a','#27792f'],['#2f8cff','#aee0ff','#35a043','#2d8f3a'],['#ff9f43','#ffe2a8','#6f9a2c','#628a26'],['#ff5e3a','#ffc36b','#6b7a24','#5c6a1f'],['#4b2a6b','#d0607f','#35502a','#2c4524'],['#060a1c','#1b2a55','#10301d','#0c2717'],['#8a99a3','#cdd6da','#5f7a62','#56705a']];
 const rcv=$('road'),rc=rcv.getContext('2d');
-let rz=0,spd=0,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0,driveUntil=0,RW=120,RH=200;
+let rz=0,spd=0,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0,driveUntil=0,adv=0,RW=120,RH=200;
 function sizeRoad(){const px=4;RW=Math.max(80,Math.ceil(innerWidth/px));RH=Math.max(120,Math.ceil(innerHeight/px));rcv.width=RW;rcv.height=RH;if(reduce)roadFrame(performance.now())}
 function roadFrame(now){
  const dt=Math.min(.05,(now-rLast)/1000||0);rLast=now;rt+=dt;
  const idle=document.body.classList.contains('idle');
  boost*=Math.pow(.35,dt);skid*=Math.pow(.3,dt);
- const v=idle||now>driveUntil?0:Math.max(.25,1.2+boost-skid*1.1);spd+=(v-spd)*Math.min(1,dt*(idle?3:5));if(spd<.003)spd=0;rz+=spd*dt*5;
+ const v=idle||now>driveUntil?0:Math.max(.25,1.2+boost-skid*1.1);spd+=(v-spd)*Math.min(1,dt*(idle?3:v===0?10:5));if(spd<.003)spd=0;rz+=spd*dt*5;
  const W=RW,H=RH,hz=Math.round(H*.4),sc=H/40,s=SKY[phase],c=rc;
  const g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,s[0]);g.addColorStop(1,s[1]);c.fillStyle=g;c.fillRect(0,0,W,hz);
  if(phase===5||phase===4){c.fillStyle='#fff';c.globalAlpha=phase===5?.9:.35;for(let i=0;i<W/6;i++){c.fillRect((i*37+11)%W,(i*17)%Math.max(4,hz-8),1,1)}c.globalAlpha=1}
@@ -212,13 +212,14 @@ function roadFrame(now){
 function roadGo(){sizeRoad();cancelAnimationFrame(rRaf);rLast=performance.now();if(reduce){rt=0;roadFrame(rLast)}else rRaf=requestAnimationFrame(roadFrame)}
 addEventListener('resize',sizeRoad);
 function showStart(){
- cancelAnimationFrame(raf);$('res').hidden=true;$('game').hidden=true;
+ clearTimeout(adv);driveUntil=0;cancelAnimationFrame(raf);$('res').hidden=true;$('game').hidden=true;
  document.body.classList.add('idle');phase=0;
  $('startTxt').textContent=mode==='dia'?'Viagem nº '+dayNum()+' de hoje: as mesmas 7 placas para todo mundo.':'Treino: 7 placas de 25 segundos. Acerte a UF ou cite municípios raros.';
  $('start').hidden=false;try{$('startBtn').focus()}catch(e){}
  if(reduce)roadFrame(performance.now());
 }
-$('startBtn').addEventListener('click',()=>{document.body.classList.remove('idle');$('start').hidden=true;boost=.6;next()});
+function drive(ms,ok,after){clearTimeout(adv);boost=ok?1.8:0;skid=ok?0:1;driveUntil=performance.now()+ms;adv=setTimeout(after,ms)}
+$('startBtn').addEventListener('click',()=>{document.body.classList.remove('idle');$('start').hidden=true;drive(1300,true,next)});
 function marks(){
  $('marks').innerHTML=game.rounds.map((r,i)=>{const x=game.res[i];const cls=x?(x.pts?'a':'x'):(i===game.res.length?'on':'');return '<span class="'+cls+'">'+(x?x.pts:(r.t==='A'?'UF':'cite'))+'</span>'}).join('');
  setKm(total());
@@ -226,7 +227,7 @@ function marks(){
 function next(){
  cancelAnimationFrame(raf);$('res').hidden=true;$('tries').innerHTML='';
  marks();
- driveUntil=performance.now()+700;phase=Math.min(game.res.length,SKY.length-1);if(reduce)roadFrame(performance.now());
+phase=Math.min(game.res.length,SKY.length-1);if(reduce)roadFrame(performance.now());
  {const sg=$('sign');sg.classList.remove('in');void sg.offsetWidth;sg.classList.add('in')}
  if(game.res.length>=ROUNDS){summary();return}
  const r=game.rounds[game.res.length];
@@ -259,7 +260,7 @@ function guessUf(ui){
  const m=M[cur.m];
  if(cur.valid.includes(ui)){const pts=Math.round((40+60*left()/T)*[1,.5,.25][cur.errs.length]);end(pts,{ui});return}
  const d=Math.round(hav(U[ui][3],U[ui][4],m[2],m[3])),a=ARW[Math.round(bear(U[ui][3],U[ui][4],m[2],m[3])/45)%8];
- cur.errs.push({u:ui,d,a});pad();skid=.7;driveUntil=performance.now()+450;
+ cur.errs.push({u:ui,d,a});pad();
  if(cur.errs.length>=3){end(0,null);return}
  $('msg').textContent='Não é '+U[ui][0]+'. Fica a '+fmt(d)+' km, '+a+'. '+(3-cur.errs.length)+' chute'+(cur.errs.length===2?'':'s')+' restante'+(cur.errs.length===2?'':'s')+'.';
 }
@@ -278,7 +279,6 @@ function end(pts,info){
  const r={t:cur.t,pts,m:cur.m,u:cur.u};
  if(cur.t==='B'&&info){r.mi=info.mi;r.label=info.label}
  game.res.push(r);if(game.daily)save();
- if(pts>0){boost=1.8;driveUntil=performance.now()+1800}else{skid=1;driveUntil=performance.now()+800}
  marks();$('game').hidden=true;showRound(r,info);
 }
 function showRound(r){
@@ -294,7 +294,7 @@ function showRound(r){
  h+='<div class="fig"><canvas id="map" aria-label="Mapa de pontos dos municípios"></canvas></div><div class="acts"><button class="btn" id="go">'+(game.res.length>=ROUNDS?'Ver resultado':'Próxima placa')+'</button></div>';
  box.innerHTML=h;
  const hl=r.t==='A'?{uf:M[r.m][1],pt:r.m}:{uf:r.u,pt:r.mi};
- draw($('map'),hl);$('go').addEventListener('click',next);try{$('go').focus()}catch(e){}
+ draw($('map'),hl);$('go').addEventListener('click',()=>{$('res').hidden=true;drive(r.pts>0?1800:1300,r.pts>0,next)});try{$('go').focus()}catch(e){}
 }
 function summary(){
  $('game').hidden=true;cancelAnimationFrame(raf);
