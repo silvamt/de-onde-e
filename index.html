@@ -53,6 +53,12 @@ body.idle .top,body.idle main{visibility:hidden}
 .startcard .row .alt{margin-top:0;width:auto;padding:0 16px}
 .startcard .code{font-size:34px;font-weight:900;letter-spacing:.18em;color:var(--yellow);margin:4px 0}
 .oppbar{max-width:760px;margin:8px auto 0;text-align:center;font-weight:700;font-size:14px;color:#c7cdd0}
+.startcard{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:min(64vh,540px);padding:26px 20px 24px}
+.startcard>*{margin-top:0!important;margin-bottom:0!important}
+.startcard .btn,.startcard .alt{min-height:60px}
+#duel{display:flex;flex-direction:column;gap:16px;flex:1;justify-content:space-between}
+#duel[hidden]{display:none}
+#duel>*{margin:0!important}
 .startcard h2{margin:0 0 6px;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1.05}
 .startcard p{margin:6px 0 14px;font-size:15px;color:#d5dcd7}
 .startcard .tabs{justify-content:center;margin-bottom:6px}
