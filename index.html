@@ -239,7 +239,7 @@ phase=Math.min(game.res.length,SKY.length-1);if(reduce)roadFrame(performance.now
  cur={...r,start:performance.now(),errs:[],done:false};
  $('game').hidden=false;
  if(r.t==='A'){
-  const m=M[r.m];$('sTop').textContent='Placa '+(game.res.length+1)+' · Município de';$('sName').textContent=m[0];$('sUf').textContent='??';$('sUf').hidden=false;$('sHint').hidden=true;$('sHint').innerHTML='';
+  const m=M[r.m];$('sTop').textContent='Placa '+(game.res.length+1)+' · Município de';$('sName').textContent=m[0];$('sUf').hidden=true;$('sHint').hidden=true;$('sHint').innerHTML='';
   cur.valid=[...new Set(byName[norm(m[0])])];
   $('msg').textContent='Em qual UF fica? Até 3 chutes.';$('pad').hidden=false;$('ask').hidden=true;pad();
  }else{
@@ -267,8 +267,8 @@ function guessUf(ui){
  const d=Math.round(hav(U[ui][3],U[ui][4],m[2],m[3])),a=ARW[Math.round(bear(U[ui][3],U[ui][4],m[2],m[3])/45)%8];
  cur.errs.push({u:ui,d,a});pad();
  if(cur.errs.length>=3){end(0,null);return}
- $('sHint').innerHTML=cur.errs.map((e,k)=>'<span'+(k===cur.errs.length-1?' class="last"':'')+'>'+esc(U[e.u][0])+' <b>'+e.a+'</b> '+fmt(e.d)+' km</span>').join('');$('sHint').hidden=false;
- $('msg').textContent='Não é '+U[ui][0]+'. Seta e distância na placa. '+(3-cur.errs.length)+' chute'+(cur.errs.length===2?'':'s')+' restante'+(cur.errs.length===2?'':'s')+'.';
+ $('sHint').innerHTML=cur.errs.map((e,k)=>'<span'+(k===cur.errs.length-1?' class="last"':'')+'>'+'<b>'+e.a+'</b> '+fmt(e.d)+' km</span>').join('');$('sHint').hidden=false;
+ $('msg').textContent='Não é '+U[ui][0]+'. '+(3-cur.errs.length)+' chute'+(cur.errs.length===2?'':'s')+' restante'+(cur.errs.length===2?'':'s')+'.';
 }
 function cite(txt){
  if(!cur||cur.done||cur.t!=='B')return;
