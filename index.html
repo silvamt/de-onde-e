@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De Onde É?</title>
+<meta name="claude:search" content="Jogo diário e rápido de geografia do Brasil com placas verdes de estrada: sete rodadas de 25 segundos que alternam acertar a UF de um município e citar um município de um estado, ganhando mais quilômetros por respostas raras, de cidades pequenas. Lembra Krillion, Worldle e Statele, com modo treino e resultado para compartilhar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+/* VOICE occasion: a fast daily road-trip game for everyone, bright but tidy
+   IDEA a drive down a Brazilian highway: each round is a green placa, points are km rodados
+   PICTURE the big green sign with the prompt, a shrinking yellow road line as the timer, seven road markers
+   COLOUR asphalt-dark band with road-sign green, white letters, flag yellow lane line, red for misses
+   TYPE Overpass 900 (highway lettering) + Overpass
+   LAYOUT one centred column up to 760px: header and markers, sign, timer, controls, result; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0c120e);--ink:light-dark(#122017,#e9f1ea);--soft:light-dark(#56665b,#9fb2a4);--card:light-dark(#ffffff,#152019);--line:light-dark(#d3dbd3,#2a3a2f);--green:#0b6b3a;--green2:#064d29;--yellow:#ffcc29;--red:light-dark(#c8372d,#ef6a5f);--key:light-dark(#e3eae3,#1d2c22);--asph:#23282b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--asph);color:#fff;padding:14px max(4vw,16px) 18px;background-image:repeating-linear-gradient(90deg,var(--yellow) 0 28px,transparent 28px 52px);background-size:100% 4px;background-repeat:no-repeat;background-position:0 100%}
+.bar{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+h1{font-weight:900;font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.tabs{display:flex;gap:6px}
+.tabs button{border:2px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:700}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--asph);border-color:#fff}
+.trip{max-width:760px;margin:14px auto 0;display:flex;align-items:center;gap:14px}
+.marks{display:flex;gap:6px;flex:1}
+.marks span{flex:1;height:30px;border-radius:5px;background:#3a4145;display:grid;place-items:center;font-size:13px;font-weight:800;color:#c7cdd0;white-space:nowrap}
+.marks span.on{outline:3px solid var(--yellow);color:#fff}
+.marks span.a{background:var(--green);color:#fff}
+.marks span.x{background:#7a2f2a;color:#fff}
+.km{font-weight:900;font-size:26px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.km small{font-size:14px;font-weight:600;color:#c7cdd0}
+</style>
+<header class="top">
+ <div class="bar">
+  <h1>De Onde É?</h1>
+  <nav class="tabs" aria-label="Modo de jogo">
+   <button id="m-treino" data-m="treino" aria-pressed="true">Treino</button>
+   <button id="m-dia" data-m="dia" aria-pressed="false">Diário</button>
+  </nav>
+ </div>
+ <div class="trip">
+  <div class="marks" id="marks" aria-label="Rodadas"></div>
+  <div class="km" aria-live="polite"><span id="km">0</span> <small>km</small></div>
+ </div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.sign{background:var(--green);color:#fff;border:5px solid #fff;outline:3px solid var(--green2);border-radius:14px;padding:18px 18px 22px;text-align:center;box-shadow:0 10px 0 -4px rgba(0,0,0,.2)}
+.sign small{display:block;font-weight:700;font-size:16px;opacity:.9}
+.sign .name{display:block;font-weight:900;font-size:clamp(30px,7vw,54px);line-height:1.05;margin:6px 0 2px;text-wrap:balance;overflow-wrap:anywhere}
+.sign .uf{display:inline-block;margin-top:8px;font-weight:800;font-size:18px;background:#fff;color:var(--green);border-radius:6px;padding:2px 12px;min-width:3.2em}
+.posts{display:flex;justify-content:space-between;max-width:320px;margin:0 auto;height:18px}
+.posts i{width:12px;background:linear-gradient(90deg,#9aa39d,#cdd3cf 45%,#8b938e);border-radius:0 0 3px 3px}
+.timer{height:10px;border-radius:5px;background:var(--key);overflow:hidden;margin:10px 0 6px}
+.timer i{display:block;height:100%;width:100%;background:var(--yellow);transform-origin:left}
+.timer.low i{background:var(--red)}
+.msg{text-align:center;font-weight:700;min-height:1.6em;margin:2px 0 12px}
+.rule{text-align:center;font-size:14px;color:var(--soft);margin:0 0 14px}
+</style>
+<main>
+ <div id="game">
+  <div class="sign" id="sign" aria-live="polite">
+   <small id="sTop">Carregando…</small>
+   <span class="name" id="sName">De Onde É?</span>
+   <span class="uf" id="sUf">??</span>
+  </div>
+  <div class="posts" aria-hidden="true"><i></i><i></i></div>
+  <div class="timer" id="timer"><i id="tBar"></i></div>
+  <p class="msg" id="msg">Carregando os municípios…</p>
+
+<style>
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+@media(max-width:600px){.pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}}
+.pad button{min-height:44px;padding:0;border:0;border-radius:8px;background:var(--key);font-weight:800;font-size:16px}
+.pad button:hover:not(:disabled){background:var(--yellow);color:#122017}
+.pad button.no{background:var(--red);color:#fff}
+.pad button.ok{background:var(--green);color:#fff}
+@media(max-width:600px){.sign{padding:12px 12px 16px}.sign small{font-size:14px}.top{padding-top:10px}.trip{margin-top:10px}main{padding-top:14px}.timer{margin:8px 0 4px}.msg{margin-bottom:8px;font-size:15px}}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-height:52px;font-size:18px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
+.ask button,.btn{min-height:52px;border-radius:10px;padding:8px 20px;font-weight:800;border:0;background:var(--green);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--green)}
+.tries{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.tries li{background:var(--key);border-radius:999px;padding:4px 12px;font-size:14px;text-decoration:line-through;color:var(--soft)}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+[hidden]{display:none!important}
+</style>
+  <div class="pad" id="pad" hidden></div>
+  <form class="ask" id="ask" hidden autocomplete="off">
+   <input id="answer" aria-label="Nome do município" placeholder="Digite um município" autocapitalize="words" spellcheck="false">
+   <button type="submit">Vale!</button>
+  </form>
+  <ul class="tries" id="tries"></ul>
+ </div>
+
+<style>
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.res h2{margin:0 0 4px;font-size:24px;font-weight:900;line-height:1.1}
+.tier{display:inline-block;font-weight:800;border-radius:6px;padding:2px 10px;margin:4px 0 8px;color:#122017;background:var(--yellow)}
+.tier.t0{background:var(--key);color:var(--ink)}
+.tier.t100{background:var(--green);color:#fff}
+.res p{margin:4px 0}
+.fig{position:relative;height:clamp(220px,46vw,300px);margin:10px 0}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sum{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+.sum td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.sum td:last-child{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scale{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft);margin:18px 0 0}
+.scale b{color:var(--ink)}
+.foot{font-size:13px;color:var(--soft);margin-top:18px}
+</style>
+ <section class="res" id="res" hidden aria-live="polite"></section>
+ <p class="rule" id="rule" style="margin-top:18px">Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p>
+ <p class="scale">Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p>
+ <p class="foot">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REG=['Norte','Nordeste','Centro-Oeste','Sudeste','Sul'],ARW=['↑','↗','→','↘','↓','↙','←','↖'];
+const T=25,ROUNDS=7,PLAN=['A','B','A','B','A','B','A'];
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayNum=()=>{const [y,m,d]=today().split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,9))/864e5)+1};
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 6371*2*Math.asin(Math.sqrt(x))};
+const bear=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return (Math.atan2(y,x)/r+360)%360};
+const fmt=n=>n.toLocaleString('pt-BR');
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+let U=[],M=[],byName={},byUf=[],rankIn=[],mode='treino',store={},game=null,cur=null,raf=0;
+try{store=JSON.parse(localStorage.getItem('deondee-v2')||'{}')}catch(e){store={}}
+const save=()=>{try{localStorage.setItem('deondee-v2',JSON.stringify(store))}catch(e){}};
+
+function tierOf(i){const m=M[i],n=byUf[m[1]].length,r=rankIn[i],p=m[4]?0:(n>1?r/(n-1):0);
+ const w=.6+.4*Math.log(n)/Math.log(853),pts=Math.max(10,Math.round((r===n-1&&n>1?100:10+85*p**1.5)*w));
+ const label=r===n-1&&n>1?'O menor do estado':p<.05?'Óbvio':p<.25?'Conhecido':p<.6?'Raro':'Escondido';
+ return [pts,label]}
+function makeRounds(rand){
+ const ufs=U.map((u,i)=>i).filter(i=>U[i][0]!=='DF'),used=new Set();
+ return PLAN.map(t=>{if(t==='A')return {t,m:Math.floor(rand()*M.length)};let u;do u=ufs[Math.floor(rand()*ufs.length)];while(used.has(u));used.add(u);return {t,u}});
+}
+function newGame(){
+ if(mode==='dia'){const d=today();if(!store.dia||store.dia.day!==d)store.dia={day:d,res:[]};game={rounds:makeRounds(rng(dayNum()*9973+17)),res:store.dia.res,daily:true}}
+ else game={rounds:makeRounds(Math.random),res:[],daily:false};
+ next();
+}
+function total(){return game.res.reduce((s,r)=>s+r.pts,0)}
+function marks(){
+ $('marks').innerHTML=game.rounds.map((r,i)=>{const x=game.res[i];const cls=x?(x.pts?'a':'x'):(i===game.res.length?'on':'');return '<span class="'+cls+'">'+(x?x.pts:(r.t==='A'?'UF':'cite'))+'</span>'}).join('');
+ $('km').textContent=fmt(total());
+}
+function next(){
+ cancelAnimationFrame(raf);$('res').hidden=true;$('tries').innerHTML='';
+ marks();
+ if(game.res.length>=ROUNDS){summary();return}
+ const r=game.rounds[game.res.length];
+ cur={...r,start:performance.now(),errs:[],done:false};
+ $('game').hidden=false;
+ if(r.t==='A'){
+  const m=M[r.m];$('sTop').textContent='Placa '+(game.res.length+1)+' · Município de';$('sName').textContent=m[0];$('sUf').textContent='??';$('sUf').hidden=false;
+  cur.valid=[...new Set(byName[norm(m[0])])];
+  $('msg').textContent='Em qual UF fica? Até 3 chutes.';$('pad').hidden=false;$('ask').hidden=true;pad();
+ }else{
+  $('sTop').textContent='Placa '+(game.res.length+1)+' · Cite um município de';$('sName').textContent=U[r.u][1];$('sUf').hidden=true;
+  $('msg').textContent='Fuja do óbvio: cidades pequenas valem mais.';$('pad').hidden=true;$('ask').hidden=false;$('answer').value='';
+  setTimeout(()=>{try{$('answer').focus()}catch(e){}},50);
+ }
+ tick();
+}
+function tick(){
+ const left=Math.max(0,T-(performance.now()-cur.start)/1000);
+ $('tBar').style.transform='scaleX('+(left/T)+')';$('timer').classList.toggle('low',left<6);
+ if(left<=0){end(0,null);return}
+ raf=requestAnimationFrame(tick);
+}
+const left=()=>Math.max(0,T-(performance.now()-cur.start)/1000);
+function pad(){
+ const err=new Set(cur.errs.map(e=>e.u));
+ $('pad').innerHTML=U.map((u,i)=>'<button type="button" id="uf-'+u[0]+'" data-u="'+i+'" class="'+(err.has(i)?'no':'')+'" aria-label="'+esc(u[1])+'" title="'+esc(u[1])+'"'+(err.has(i)||cur.done?' disabled':'')+'>'+u[0]+'</button>').join('');
+}
+function guessUf(ui){
+ if(!cur||cur.done||cur.t!=='A')return;
+ const m=M[cur.m];
+ if(cur.valid.includes(ui)){const pts=Math.round((40+60*left()/T)*[1,.5,.25][cur.errs.length]);end(pts,{ui});return}
+ const d=Math.round(hav(U[ui][3],U[ui][4],m[2],m[3])),a=ARW[Math.round(bear(U[ui][3],U[ui][4],m[2],m[3])/45)%8];
+ cur.errs.push({u:ui,d,a});pad();
+ if(cur.errs.length>=3){end(0,null);return}
+ $('msg').textContent='Não é '+U[ui][0]+'. Fica a '+fmt(d)+' km, '+a+'. '+(3-cur.errs.length)+' chute'+(cur.errs.length===2?'':'s')+' restante'+(cur.errs.length===2?'':'s')+'.';
+}
+function cite(txt){
+ if(!cur||cur.done||cur.t!=='B')return;
+ const k=norm(txt);if(!k)return;
+ const hit=byUf[cur.u].find(i=>norm(M[i][0])===k);
+ if(hit!==undefined){const [pts,label]=tierOf(hit);end(pts,{mi:hit,label});return}
+ const else_=byName[k];
+ $('msg').textContent=else_?txt+' fica em '+[...new Set(else_)].map(i=>U[i][0]).join(', ')+', não em '+U[cur.u][1]+'.':'Não achei “'+txt+'” em '+U[cur.u][1]+'. Tente de novo.';
+ $('tries').insertAdjacentHTML('beforeend','<li>'+esc(txt)+'</li>');
+ $('ask').classList.remove('shake');void $('ask').offsetWidth;$('ask').classList.add('shake');$('answer').value='';
+}
+function end(pts,info){
+ if(cur.done)return;cur.done=true;cancelAnimationFrame(raf);
+ const r={t:cur.t,pts,m:cur.m,u:cur.u};
+ if(cur.t==='B'&&info){r.mi=info.mi;r.label=info.label}
+ game.res.push(r);if(game.daily)save();
+ marks();$('game').hidden=true;showRound(r,info);
+}
+function showRound(r){
+ const box=$('res');box.hidden=false;
+ let h='';
+ if(r.t==='A'){const m=M[r.m],u=U[m[1]];
+  h='<h2>'+(r.pts?'+'+r.pts+' km':'Passou direto')+'</h2><p>'+esc(m[0])+' fica em <b>'+esc(u[1])+'</b> ('+u[2]+'), '+fmt(m[6])+' habitantes.</p>';
+  if(cur.valid.length>1)h+='<p>Há municípios com esse nome em '+cur.valid.map(i=>U[i][0]).join(', ')+'; qualquer um valia.</p>';
+ }else{const u=U[r.u],list=byUf[r.u],pool=list.filter(i=>i!==r.mi),ri=pool[Math.floor(Math.random()*pool.length)],alt=M[ri],at=tierOf(ri);
+  h=r.mi!==undefined?'<h2>+'+r.pts+' km</h2><span class="tier'+(r.pts===10?' t0':r.pts===100?' t100':'')+'">'+esc(r.label)+'</span><p>'+esc(M[r.mi][0])+': '+fmt(M[r.mi][6])+' habitantes, '+(rankIn[r.mi]+1)+'º de '+list.length+' em '+esc(u[1])+'.</p>':'<h2>O tempo acabou</h2>';
+  h+='<p>Outra resposta possível: <b>'+esc(alt[0])+'</b> ('+fmt(alt[6])+' hab.), que valeria '+at[0]+' km ('+esc(at[1].toLowerCase())+').</p>';
+ }
+ h+='<div class="fig"><canvas id="map" aria-label="Mapa de pontos dos municípios"></canvas></div><div class="acts"><button class="btn" id="go">'+(game.res.length>=ROUNDS?'Ver resultado':'Próxima placa')+'</button></div>';
+ box.innerHTML=h;
+ const hl=r.t==='A'?{uf:M[r.m][1],pt:r.m}:{uf:r.u,pt:r.mi};
+ draw($('map'),hl);$('go').addEventListener('click',next);try{$('go').focus()}catch(e){}
+}
+function summary(){
+ $('game').hidden=true;cancelAnimationFrame(raf);
+ const tot=total(),best=store.best||0;
+ if(!game.daily&&tot>best){store.best=tot;save()}
+ const rows=game.res.map((r,i)=>{const txt=r.t==='A'?'Placa '+(i+1)+': '+esc(M[r.m][0])+' → '+U[M[r.m][1]][0]:'Placa '+(i+1)+': '+esc(U[r.u][1])+(r.mi!==undefined?' → '+esc(M[r.mi][0])+' ('+esc(r.label)+')':' → sem resposta');return '<tr><td>'+txt+'</td><td>'+(r.pts?r.pts+' km':'0')+'</td></tr>'}).join('');
+ const box=$('res');box.hidden=false;
+ box.innerHTML='<h2>'+fmt(tot)+' km rodados</h2><p>'+(game.daily?'Viagem de hoje concluída. Volte amanhã para novas placas.':'Seu recorde no treino: '+fmt(Math.max(best,tot))+' km.')+'</p><table class="sum">'+rows+'</table><div class="acts"><button class="btn" id="share">Copiar resultado</button>'+(game.daily?'<button class="btn ghost" id="tr">Treinar mais</button>':'<button class="btn ghost" id="again">Nova viagem</button>')+'</div><p id="copied"></p>';
+ $('share').addEventListener('click',async()=>{
+  const em=game.res.map(r=>r.t==='A'?(r.pts>=70?'🟩':r.pts?'🟨':'🟥'):(r.pts===100?'⭐':r.pts>=60?'🟦':r.pts?'⬜':'🟥')).join('');
+  const txt=(game.daily?'De Onde É? nº '+dayNum():'De Onde É? (treino)')+'\n'+em+'\n'+fmt(tot)+' km rodados';
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado.'}catch(e){$('copied').textContent=txt}
+ });
+ if($('tr'))$('tr').addEventListener('click',()=>setMode('treino'));
+ if($('again'))$('again').addEventListener('click',newGame);
+}
+function draw(cv,hl){
+ const go=()=>{const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const k=Math.cos(14*Math.PI/180),x0=-74.2,x1=-34.6,y0=5.6,y1=-33.9;
+  const s=Math.min((W-12)/((x1-x0)*k),(H-12)/(y0-y1)),ox=(W-(x1-x0)*k*s)/2,oy=(H-(y0-y1)*s)/2;
+  const P=(la,lo)=>[ox+(lo-x0)*k*s,oy+(y0-la)*s];
+  const cs=getComputedStyle(cv),soft=getComputedStyle(document.querySelector('.rule')).color,r=Math.max(1,s*.07);
+  for(const p of M){c.globalAlpha=p[1]===hl.uf?.95:.3;c.fillStyle=p[1]===hl.uf?'#0b6b3a':soft;const [x,y]=P(p[2],p[3]);c.fillRect(x-r/2,y-r/2,r,r)}
+  c.globalAlpha=1;
+  if(hl.pt!==undefined&&M[hl.pt]){const m=M[hl.pt],[x,y]=P(m[2],m[3]);
+   c.beginPath();c.arc(x,y,8,0,7);c.fillStyle='#ffcc29';c.fill();c.lineWidth=3;c.strokeStyle='#122017';c.stroke();
+   c.font='800 14px Overpass,system-ui,sans-serif';const tw=c.measureText(m[0]).width;let tx=x+13;if(tx+tw>W-4)tx=x-13-tw;
+   c.lineWidth=4;c.strokeStyle=getComputedStyle(document.body).backgroundColor;c.strokeText(m[0],tx,y+5);c.fillStyle=getComputedStyle(document.body).color;c.fillText(m[0],tx,y+5)}
+ };
+ go();const ro=new ResizeObserver(go);ro.observe(cv);
+}
+function setMode(m){mode=m;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));newGame()}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b)guessUf(+b.dataset.u)});
+$('ask').addEventListener('submit',e=>{e.preventDefault();cite($('answer').value.trim())});
+document.addEventListener('keydown',e=>{if(!cur||cur.done||cur.t!=='A'||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT')return;window.__k=((window.__k||'')+e.key.toUpperCase()).slice(-2);const i=U.findIndex(u=>u[0]===window.__k);if(i>=0){guessUf(i);window.__k=''}});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+fetch('data.json').then(r=>r.json()).then(d=>{
+ U=d.U;M=d.M;byUf=U.map(()=>[]);
+ M.forEach((m,i)=>{(byName[norm(m[0])]||(byName[norm(m[0])]=[])).push(m[1]);byUf[m[1]].push(i)});
+ byUf.forEach(l=>{l.sort((a,b)=>M[b][6]-M[a][6]);l.forEach((i,r)=>rankIn[i]=r)});
+ newGame();
+}).catch(()=>{$('msg').textContent='Não foi possível carregar os municípios. Recarregue a página.'});
+}
+</script>
+</body>
+</html>
