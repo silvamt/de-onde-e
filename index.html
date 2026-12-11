@@ -178,7 +178,7 @@ function setKm(n){cancelAnimationFrame(kmRaf);const from=kmShown,t0=performance.
 // Estrada em perspectiva (pixel art, visual próprio inspirado em jogos de corrida antigos)
 const SKY=[['#5db8ff','#d6f0ff','#2e8b3a','#27792f'],['#2f8cff','#aee0ff','#35a043','#2d8f3a'],['#ff9f43','#ffe2a8','#6f9a2c','#628a26'],['#ff5e3a','#ffc36b','#6b7a24','#5c6a1f'],['#4b2a6b','#d0607f','#35502a','#2c4524'],['#060a1c','#1b2a55','#10301d','#0c2717'],['#8a99a3','#cdd6da','#5f7a62','#56705a']];
 const rcv=$('road'),rc=rcv.getContext('2d');
-let rz=0,spd=0,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0,driveUntil=0,adv=0,MINV=.18,RW=120,RH=200;
+let rz=0,spd=0,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0,driveUntil=0,adv=0,MINV=.08,RW=120,RH=200;
 function sizeRoad(){const px=4;RW=Math.max(80,Math.ceil(innerWidth/px));RH=Math.max(120,Math.ceil(innerHeight/px));rcv.width=RW;rcv.height=RH;if(reduce)roadFrame(performance.now())}
 function roadFrame(now){
  const dt=Math.min(.05,(now-rLast)/1000||0);rLast=now;rt+=dt;
