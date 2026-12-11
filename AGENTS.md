@@ -20,3 +20,8 @@ Não há build, lint nem testes. Para rodar, abrir o `index.html` direto no nave
 - Pontos de entrada no `index.html`: constantes `T`, `ROUNDS`, `PLAN` (tempo e número de placas), `tierOf` (pontuação das placas de citar município), `guessUf` (pontuação das placas de UF), `showRound` (tela de cada placa) e `draw` (mapa de resultado).
 - Modo Diário: semente pela data, dia 1 = 09/12/2026. Mudar a semeadura ou a ordem de sorteio altera as placas de todos os jogadores no dia.
 - `localStorage`, chave `deondee-v2`: mudar o formato salvo exige nova versão da chave.
+
+## Publicação
+
+- Site: https://silvamt.github.io/de-onde-e/ (GitHub Pages, branch `main`, pasta raiz). Repositório público: https://github.com/silvamt/de-onde-e.
+- `git push` na `main` pode ser feito sem pedir confirmação (autorizado em 2026-12-11) e publica o site em cerca de 1 minuto. Tudo o que for commitado fica público: nada de dados pessoais, credenciais nem arquivos privados.
