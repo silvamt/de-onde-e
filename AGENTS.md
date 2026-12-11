@@ -16,7 +16,7 @@ Não há build, lint nem testes. Para rodar, abrir o `index.html` direto no nave
 
 ## Arquitetura
 
-- Sem dependências além da fonte Overpass (Google Fonts). Manter assim: CSS e canvas para animação, sem bibliotecas nem imagens copiadas.
+- Sem dependências além da fonte Overpass (Google Fonts) e, só no modo 2 jogadores, o PeerJS carregado sob demanda do jsdelivr (mesmo padrão do projeto `../cravou13`). Fora isso, manter assim: CSS e canvas para animação, sem bibliotecas nem imagens copiadas.
 - Pontos de entrada no `index.html`: constantes `T`, `ROUNDS`, `PLAN` (tempo e número de placas), `tierOf` (pontuação das placas de citar município), `guessUf` (pontuação das placas de UF), `showRound` (tela de cada placa) e `draw` (mapa de resultado).
 - Modo Diário: semente pela data, dia 1 = 09/12/2026. Mudar a semeadura ou a ordem de sorteio altera as placas de todos os jogadores no dia.
 - `localStorage`, chave `deondee-v2`: mudar o formato salvo exige nova versão da chave.

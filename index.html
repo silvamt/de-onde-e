@@ -47,6 +47,12 @@ body.idle .top,body.idle main{visibility:hidden}
 #start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:flex-start;padding:max(8vh,24px) 16px 0;pointer-events:none}
 .startcard{pointer-events:auto;background:rgba(35,40,43,.92);color:#fff;border:4px solid #fff;border-radius:16px;padding:20px 20px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 -4px rgba(0,0,0,.25)}
 .tabs .snd{min-width:44px;padding:8px 10px}
+.startcard .alt{width:100%;margin-top:10px;min-height:48px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800}
+.startcard .row{display:flex;gap:8px;margin-top:10px}
+.startcard .row input{flex:1;min-height:48px;font-size:20px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;text-align:center;border-radius:10px;border:2px solid #fff;background:#fff;color:#122017}
+.startcard .row .alt{margin-top:0;width:auto;padding:0 16px}
+.startcard .code{font-size:34px;font-weight:900;letter-spacing:.18em;color:var(--yellow);margin:4px 0}
+.oppbar{max-width:760px;margin:8px auto 0;text-align:center;font-weight:700;font-size:14px;color:#c7cdd0}
 .startcard h2{margin:0 0 6px;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1.05}
 .startcard p{margin:6px 0 14px;font-size:15px;color:#d5dcd7}
 .startcard .tabs{justify-content:center;margin-bottom:6px}
@@ -69,9 +75,18 @@ body.idle .top,body.idle main{visibility:hidden}
   <div class="marks" id="marks" aria-label="Rodadas"></div>
   <div class="km" aria-live="polite"><span id="km">0</span> <small>km</small></div>
  </div>
+ <div class="oppbar" id="opp" hidden></div>
 </header>
 <canvas id="road" aria-hidden="true"></canvas>
-<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button><button class="snd" type="button" aria-label="Som" title="Som"></button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button><details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
+<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button><button class="snd" type="button" aria-label="Som" title="Som"></button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button><button class="alt" id="duelBtn" type="button">2 jogadores</button>
+<div id="duel" hidden>
+ <button class="alt" id="dHost" type="button">Criar sala</button>
+ <div class="row"><input id="dCode" maxlength="5" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off" aria-label="Código da sala"><button class="alt" id="dJoin" type="button">Entrar</button></div>
+ <p id="dStatus" aria-live="polite"></p>
+ <button class="btn" id="dGo" type="button" hidden>Começar</button>
+ <button class="alt" id="dBack" type="button">Voltar</button>
+</div>
+<details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
@@ -222,7 +237,7 @@ function showStart(){
  clearTimeout(adv);driveUntil=0;cancelAnimationFrame(raf);$('res').hidden=true;$('game').hidden=true;
  document.body.classList.add('idle');phase=0;
  $('startTxt').textContent=mode==='dia'?'Viagem nº '+dayNum()+' de hoje: as mesmas 7 placas para todo mundo.':'Treino: 7 placas de 25 segundos. Acerte a UF ou cite municípios raros.';
- $('start').hidden=false;try{$('startBtn').focus()}catch(e){}
+ $('start').hidden=false;if(!duel)duelPanel(false);try{$('startBtn').focus()}catch(e){}
  if(reduce)roadFrame(performance.now());
 }
 // Áudio sintetizado, bem leve (sem arquivos). Começa no clique de Iniciar.
@@ -245,6 +260,72 @@ function engineSound(s){if(!AC||!engG)return;const t=AC.currentTime;engG.gain.se
 function paintSnd(){document.querySelectorAll('.snd').forEach(b=>{b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-pressed',String(!muted));b.title=muted?'Som desligado':'Som ligado'})}
 document.querySelectorAll('.snd').forEach(b=>b.addEventListener('click',()=>{muted=!muted;store.mute=muted;save();paintSnd();if(!muted){audioInit();sndMiss()}}));
 paintSnd();
+// Dois jogadores: P2P com PeerJS (como no Cravou13), sem servidor próprio.
+// Os dois jogam as mesmas 7 placas (mesma semente), cada um no seu ritmo, e veem o placar do outro.
+let duel=null;
+const blank=()=>({n:0,total:0});
+const genCode=()=>{const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+const dStatus=t=>{$('dStatus').textContent=t};
+function loadPeer(){return new Promise((ok,no)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>no(new Error('peerjs'));document.head.appendChild(s)})}
+function duelClose(){if(duel){try{duel.conn&&duel.conn.close()}catch(e){}try{duel.peer&&duel.peer.destroy()}catch(e){}}duel=null;$('opp').hidden=true;if(game)game.duel=false}
+function duelSend(m){try{if(duel&&duel.conn&&duel.conn.open)duel.conn.send(m)}catch(e){}}
+function duelPanel(open){$('duel').hidden=!open;$('duelBtn').hidden=open;$('startBtn').hidden=open;document.querySelector('.startcard .tabs').hidden=open;document.querySelector('.how').hidden=open;$('dGo').hidden=true;$('dHost').hidden=false;$('dCode').parentElement.hidden=false;dStatus('')}
+function wire(c){
+ c.on('data',onDuelData);
+ c.on('close',()=>{if(!duel)return;duel.left=true;oppUI()});
+ c.on('error',()=>{if(duel){duel.left=true;oppUI()}});
+}
+async function duelHost(){
+ audioInit();dStatus('Conectando…');
+ try{await loadPeer()}catch(e){dStatus('Sem internet para abrir a sala. Tente de novo.');return}
+ duelClose();const code=genCode();duel={role:'host',code,peer:null,conn:null,opp:blank(),left:false};
+ const peer=new Peer('deondee-'+code);duel.peer=peer;
+ $('dHost').hidden=true;$('dCode').parentElement.hidden=true;
+ peer.on('open',()=>{$('dStatus').innerHTML='Código da sala:<div class="code">'+code+'</div>Passe o código ao adversário e espere ele entrar.'});
+ peer.on('connection',c=>{if(duel.conn&&duel.conn.open){c.close();return}duel.conn=c;duel.left=false;wire(c);c.on('open',()=>{dStatus('Adversário conectado. Toque em Começar.');$('dGo').hidden=false})});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){duelHost()}else dStatus('Não foi possível abrir a sala ('+e.type+'). Tente de novo.')});
+}
+async function duelJoin(){
+ audioInit();const code=$('dCode').value.trim().toUpperCase();if(code.length!==5){dStatus('Digite o código de 5 caracteres.');return}
+ dStatus('Conectando…');
+ try{await loadPeer()}catch(e){dStatus('Sem internet para entrar na sala. Tente de novo.');return}
+ duelClose();duel={role:'guest',code,peer:null,conn:null,opp:blank(),left:false};
+ const peer=new Peer();duel.peer=peer;
+ const tm=setTimeout(()=>{if(duel&&duel.peer===peer&&!(duel.conn&&duel.conn.open))dStatus('Não consegui conectar. Confira o código e a internet dos dois.')},12000);
+ peer.on('open',()=>{const c=peer.connect('deondee-'+code,{reliable:true});duel.conn=c;wire(c);c.on('open',()=>{clearTimeout(tm);dStatus('Conectado. Espere o anfitrião começar.');$('dHost').hidden=true;$('dCode').parentElement.hidden=true})});
+ peer.on('error',e=>{clearTimeout(tm);dStatus(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código.':'Erro de conexão ('+e.type+').')});
+}
+function duelStart(){const seed=1+Math.floor(Math.random()*1e9);duelSend({t:'start',seed});beginDuel(seed)}
+function beginDuel(seed){
+ if(!duel)return;clearTimeout(adv);cancelAnimationFrame(raf);
+ duel.opp=blank();duel.left=duel.left&&!(duel.conn&&duel.conn.open);
+ game={rounds:makeRounds(rng(seed)),res:[],daily:false,duel:true};
+ $('res').hidden=true;$('start').hidden=true;document.body.classList.remove('idle');
+ oppUI();next0();
+}
+function next0(){drive(1300,true,next)}
+function onDuelData(d){
+ if(!d||!duel)return;
+ if(d.t==='start'&&duel.role==='guest'&&Number.isInteger(d.seed)&&d.seed>0)beginDuel(d.seed);
+ else if(d.t==='prog'&&Number.isFinite(d.n)&&Number.isFinite(d.total)){duel.opp={n:Math.max(0,Math.min(ROUNDS,d.n|0)),total:Math.max(-999,Math.min(9999,d.total|0))};duel.left=false;oppUI()}
+}
+function vsHTML(){
+ const you=total(),o=duel.opp;
+ if(o.n<ROUNDS)return (duel.left?'O adversário saiu da partida':'O adversário ainda está jogando')+' ('+fmt(o.total)+' km, placa '+o.n+'/'+ROUNDS+'). Você: '+fmt(you)+' km.';
+ return '<b>'+(you>o.total?'Você venceu!':you<o.total?'O adversário venceu.':'Empate.')+'</b> Você '+fmt(you)+' km × '+fmt(o.total)+' km do adversário.';
+}
+function oppUI(){
+ const b=$('opp');if(!duel||!game||!game.duel){b.hidden=true;return}
+ b.hidden=false;b.textContent=duel.left&&duel.opp.n<ROUNDS?'Adversário saiu ('+fmt(duel.opp.total)+' km)':'Adversário: '+fmt(duel.opp.total)+' km · placa '+Math.min(duel.opp.n+1,ROUNDS)+'/'+ROUNDS;
+ if($('vs'))$('vs').innerHTML=vsHTML();
+}
+$('duelBtn').addEventListener('click',()=>duelPanel(true));
+$('dBack').addEventListener('click',()=>{duelClose();duelPanel(false)});
+$('dHost').addEventListener('click',duelHost);
+$('dJoin').addEventListener('click',duelJoin);
+$('dGo').addEventListener('click',duelStart);
+$('dCode').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoin()});
+if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){addEventListener('load',()=>{setTimeout(()=>{if(!$('start').hidden){duelPanel(true);$('dCode').value=location.hash.slice(1).toUpperCase()}},300)})}
 function drive(ms,ok,after){clearTimeout(adv);boost=ok?1.8:0;skid=ok?0:1;driveUntil=performance.now()+ms;adv=setTimeout(after,ms)}
 $('startBtn').addEventListener('click',()=>{audioInit();document.body.classList.remove('idle');$('start').hidden=true;drive(1300,true,next)});
 function marks(){
@@ -308,6 +389,7 @@ function end(pts,info){
  if(cur.t==='B'&&info){r.mi=info.mi;r.label=info.label}
  game.res.push(r);if(game.daily)save();
  if(pts>0)sndOk();else sndBad();
+ if(game.duel)duelSend({t:'prog',n:game.res.length,total:total()});
  marks();$('game').hidden=true;showRound(r,info);
 }
 function showRound(r){
@@ -328,17 +410,18 @@ function showRound(r){
 function summary(){
  $('game').hidden=true;cancelAnimationFrame(raf);
  const tot=total(),best=store.best||0;
- if(!game.daily&&tot>best){store.best=tot;save()}
+ if(!game.daily&&!game.duel&&tot>best){store.best=tot;save()}
  const rows=game.res.map((r,i)=>{const txt=r.t==='A'?'Placa '+(i+1)+': '+esc(M[r.m][0])+' → '+U[M[r.m][1]][0]:'Placa '+(i+1)+': '+esc(U[r.u][1])+(r.mi!==undefined?' → '+esc(M[r.mi][0])+' ('+esc(r.label)+')':' → sem resposta');return '<tr><td>'+txt+'</td><td>'+(r.pts?r.pts+' km':'0')+'</td></tr>'}).join('');
  const box=$('res');box.hidden=false;
- box.innerHTML='<h2>'+fmt(tot)+' km rodados</h2><p>'+(game.daily?'Viagem de hoje concluída. Volte amanhã para novas placas.':'Seu recorde no treino: '+fmt(Math.max(best,tot))+' km.')+'</p><table class="sum">'+rows+'</table><div class="acts"><button class="btn" id="share">Copiar resultado</button>'+(game.daily?'<button class="btn ghost" id="tr">Treinar mais</button>':'<button class="btn ghost" id="again">Nova viagem</button>')+'</div><p id="copied"></p>';
+ box.innerHTML='<h2>'+fmt(tot)+' km rodados</h2><p>'+(game.duel?'':game.daily?'Viagem de hoje concluída. Volte amanhã para novas placas.':'Seu recorde no treino: '+fmt(Math.max(best,tot))+' km.')+'</p>'+(game.duel?'<p id="vs"></p>':'')+'<table class="sum">'+rows+'</table><div class="acts"><button class="btn" id="share">Copiar resultado</button>'+(game.duel?(duel&&duel.role==='host'?'<button class="btn ghost" id="again">Jogar de novo</button>':'')+'<button class="btn ghost" id="tr">Sair do duelo</button>':game.daily?'<button class="btn ghost" id="tr">Treinar mais</button>':'<button class="btn ghost" id="again">Nova viagem</button>')+'</div><p id="copied"></p>';
  $('share').addEventListener('click',async()=>{
   const em=game.res.map(r=>r.t==='A'?(r.pts>=70?'🟩':r.pts?'🟨':'🟥'):(r.pts===100?'⭐':r.pts>=60?'🟦':r.pts?'⬜':'🟥')).join('');
-  const txt=(game.daily?'De Onde É? nº '+dayNum():'De Onde É? (treino)')+'\n'+em+'\n'+fmt(tot)+' km rodados';
+  const txt=(game.daily?'De Onde É? nº '+dayNum():game.duel?'De Onde É? (duelo)':'De Onde É? (treino)')+'\n'+em+'\n'+fmt(tot)+' km rodados'+(game.duel&&duel&&duel.opp.n>=ROUNDS?' × '+fmt(duel.opp.total)+' km':'');
   try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado.'}catch(e){$('copied').textContent=txt}
  });
  if($('tr'))$('tr').addEventListener('click',()=>setMode('treino'));
- if($('again'))$('again').addEventListener('click',newGame);
+ if($('again'))$('again').addEventListener('click',()=>game.duel?duelStart():newGame());
+ if(game.duel)oppUI();
 }
 function draw(cv,hl){
  const go=()=>{const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
@@ -356,11 +439,11 @@ function draw(cv,hl){
  };
  go();const ro=new ResizeObserver(go);ro.observe(cv);
 }
-function setMode(m){mode=m;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));newGame()}
+function setMode(m){mode=m;duelClose();document.querySelectorAll('.tabs button[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));newGame()}
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b)guessUf(+b.dataset.u)});
 $('ask').addEventListener('submit',e=>{e.preventDefault();cite($('answer').value.trim())});
 document.addEventListener('keydown',e=>{if(!cur||cur.done||cur.t!=='A'||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT')return;window.__k=((window.__k||'')+e.key.toUpperCase()).slice(-2);const i=U.findIndex(u=>u[0]===window.__k);if(i>=0){guessUf(i);window.__k=''}});
-document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+document.querySelectorAll('.tabs button[data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 try{
  const d=window.DATA;
  U=d.U;M=d.M;byUf=U.map(()=>[]);
