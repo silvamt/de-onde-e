@@ -25,7 +25,7 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="idle">
 <style>
 .top{background:var(--asph);color:#fff;padding:14px max(4vw,16px) 18px;background-image:repeating-linear-gradient(90deg,var(--yellow) 0 28px,transparent 28px 52px);background-size:100% 4px;background-repeat:no-repeat;background-position:0 100%}
 .bar{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
@@ -42,8 +42,15 @@ h1{font-weight:900;font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacin
 .km{font-weight:900;font-size:26px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .km small{font-size:14px;font-weight:600;color:#c7cdd0}
 
-.roadwrap{background:var(--asph);border-bottom:4px solid var(--yellow)}
-#road{display:block;width:100%;max-width:760px;margin:0 auto;height:clamp(84px,17vw,132px);object-fit:cover;image-rendering:pixelated}
+#road{position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated;display:block}
+body.idle .top,body.idle main{visibility:hidden}
+#start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:flex-start;padding:max(8vh,24px) 16px 0;pointer-events:none}
+.startcard{pointer-events:auto;background:rgba(35,40,43,.92);color:#fff;border:4px solid #fff;border-radius:16px;padding:20px 20px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 -4px rgba(0,0,0,.25)}
+.startcard h2{margin:0 0 6px;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1.05}
+.startcard p{margin:6px 0 14px;font-size:15px;color:#d5dcd7}
+.startcard .tabs{justify-content:center;margin-bottom:6px}
+.startcard .btn{width:100%;font-size:20px;background:var(--yellow);color:#122017;min-height:56px}
+.msg,.rule,.scale,.foot{background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:10px;padding:6px 12px}
 .sign.in{animation:appr .7s cubic-bezier(.2,.7,.2,1)}
 @keyframes appr{from{transform:scale(.3) translateY(-36px);opacity:.15}to{transform:none;opacity:1}}
 </style>
@@ -60,7 +67,8 @@ h1{font-weight:900;font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacin
   <div class="km" aria-live="polite"><span id="km">0</span> <small>km</small></div>
  </div>
 </header>
-<div class="roadwrap" aria-hidden="true"><canvas id="road" width="160" height="40"></canvas></div>
+<canvas id="road" aria-hidden="true"></canvas>
+<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button></div></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
@@ -165,7 +173,7 @@ function makeRounds(rand){
 function newGame(){
  if(mode==='dia'){const d=today();if(!store.dia||store.dia.day!==d)store.dia={day:d,res:[]};game={rounds:makeRounds(rng(dayNum()*9973+17)),res:store.dia.res,daily:true}}
  else game={rounds:makeRounds(Math.random),res:[],daily:false};
- next();
+ if(game.res.length>=ROUNDS){document.body.classList.remove('idle');$('start').hidden=true;next()}else showStart();
 }
 function total(){return game.res.reduce((s,r)=>s+r.pts,0)}
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -175,38 +183,49 @@ function setKm(n){cancelAnimationFrame(kmRaf);const from=kmShown,t0=performance.
  const step=now=>{const p=Math.min(1,(now-t0)/700);kmShown=Math.round(from+(n-from)*p);$('km').textContent=fmt(kmShown);if(p<1)kmRaf=requestAnimationFrame(step)};kmRaf=requestAnimationFrame(step)}
 // Estrada em perspectiva (pixel art, visual próprio inspirado em jogos de corrida antigos)
 const SKY=[['#5db8ff','#d6f0ff','#2e8b3a','#27792f'],['#2f8cff','#aee0ff','#35a043','#2d8f3a'],['#ff9f43','#ffe2a8','#6f9a2c','#628a26'],['#ff5e3a','#ffc36b','#6b7a24','#5c6a1f'],['#4b2a6b','#d0607f','#35502a','#2c4524'],['#060a1c','#1b2a55','#10301d','#0c2717'],['#8a99a3','#cdd6da','#5f7a62','#56705a']];
-const rc=$('road').getContext('2d');
-let rz=0,spd=1.2,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0;
+const rcv=$('road'),rc=rcv.getContext('2d');
+let rz=0,spd=0,boost=0,skid=0,phase=0,rt=0,rLast=0,rRaf=0,RW=120,RH=200;
+function sizeRoad(){const px=4;RW=Math.max(80,Math.ceil(innerWidth/px));RH=Math.max(120,Math.ceil(innerHeight/px));rcv.width=RW;rcv.height=RH;if(reduce)roadFrame(performance.now())}
 function roadFrame(now){
  const dt=Math.min(.05,(now-rLast)/1000||0);rLast=now;rt+=dt;
+ const idle=document.body.classList.contains('idle');
  boost*=Math.pow(.35,dt);skid*=Math.pow(.3,dt);
  const lowT=cur&&!cur.done&&left()<6?.5:0;
- const v=Math.max(.2,1.2+boost+lowT-skid*1.1);spd+=(v-spd)*Math.min(1,dt*5);rz+=spd*dt*5;
- const W=160,H=40,hz=13,s=SKY[phase],c=rc;
+ const v=idle?0:Math.max(.2,1.2+boost+lowT-skid*1.1);spd+=(v-spd)*Math.min(1,dt*(idle?3:5));if(spd<.003)spd=0;rz+=spd*dt*5;
+ const W=RW,H=RH,hz=Math.round(H*.4),sc=H/40,s=SKY[phase],c=rc;
  const g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,s[0]);g.addColorStop(1,s[1]);c.fillStyle=g;c.fillRect(0,0,W,hz);
- if(phase===5||phase===4){c.fillStyle='#fff';for(let i=0;i<22;i++){const x=(i*37+11)%W,y=(i*17)%8;c.globalAlpha=phase===5?.9:.35;c.fillRect(x,y,1,1)}c.globalAlpha=1}
+ if(phase===5||phase===4){c.fillStyle='#fff';c.globalAlpha=phase===5?.9:.35;for(let i=0;i<W/6;i++){c.fillRect((i*37+11)%W,(i*17)%Math.max(4,hz-8),1,1)}c.globalAlpha=1}
  c.fillStyle=phase>=4&&phase<6?'#1d1233':phase===5?'#05081a':phase===6?'#6d7c84':'#3f7a64';
- for(let x=0;x<W;x++){const m=Math.round(3+2.5*Math.sin((x+rz*.4)*.11)+1.5*Math.sin((x+rz*.4)*.33));c.fillRect(x,hz-m,1,m)}
+ for(let x=0;x<W;x++){const m=Math.round((3+2.5*Math.sin((x+rz*.4)*.11)+1.5*Math.sin((x+rz*.4)*.33))*sc*.6);c.fillRect(x,hz-m,1,m)}
  for(let y=hz;y<H;y++){
   const t=(y-hz+1)/(H-hz),z=1/(t+.06),st=Math.floor(z*2.2+rz)%2===0;
   c.fillStyle=st?s[2]:s[3];c.fillRect(0,y,W,1);
-  const cx=80+Math.sin(rt*.35)*26*(1-t)*(1-t),half=3+t*62;
-  c.fillStyle=st?'#e8e8e8':'#d4352b';c.fillRect(Math.round(cx-half-Math.max(1,half*.09)),y,Math.round(2*half+2*Math.max(1,half*.09)),1);
+  const cx=W/2+Math.sin(rt*.35)*W*.16*(1-t)*(1-t),half=3+t*W*.42,rb=Math.max(1,half*.09);
+  c.fillStyle=st?'#e8e8e8':'#d4352b';c.fillRect(Math.round(cx-half-rb),y,Math.round(2*half+2*rb),1);
   c.fillStyle=st?'#4a4f52':'#555a5d';c.fillRect(Math.round(cx-half),y,Math.round(2*half),1);
   if(st){c.fillStyle='#ffcc29';c.fillRect(Math.round(cx-t*1.2),y,Math.max(1,Math.round(t*2.4)),1)}
  }
- if(phase===6){c.fillStyle='rgba(205,214,218,.35)';c.fillRect(0,hz-3,W,10)}
- // carrinho
- const cxr=80+Math.sin(rt*.35)*0,sw=skid>.05?Math.sin(rt*38)*skid*5:Math.sin(rt*2)*.6,x=Math.round(cxr+sw-8),y=H-12;
+ if(phase===6){c.fillStyle='rgba(205,214,218,.35)';c.fillRect(0,hz-4,W,Math.round(H*.12))}
+ const sw=skid>.05?Math.sin(rt*38)*skid*5:(idle?0:Math.sin(rt*2)*.6),x=Math.round(W/2+sw-8),y=H-16;
  c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x+1,y+10,14,2);
  c.fillStyle='#ffcc29';c.fillRect(x+1,y+3,14,6);c.fillRect(x+3,y,10,4);
  c.fillStyle='#9fd8ff';c.fillRect(x+4,y+1,8,2);
  c.fillStyle='#111';c.fillRect(x,y+7,3,4);c.fillRect(x+13,y+7,3,4);
  c.fillStyle=boost>.3?'#ff7a1a':'#e8282b';c.fillRect(x+2,y+4,3,2);c.fillRect(x+11,y+4,3,2);
+ if(idle&&Math.floor(rt*2)%2===0){c.fillStyle='#ff3b30';c.fillRect(x+2,y+4,3,2);c.fillRect(x+11,y+4,3,2)}
  if(skid>.2){c.fillStyle='rgba(235,235,235,.7)';c.fillRect(x-2,y+9,3,2);c.fillRect(x+15,y+9,3,2)}
  if(!reduce)rRaf=requestAnimationFrame(roadFrame);
 }
-function roadGo(){cancelAnimationFrame(rRaf);rLast=performance.now();if(reduce){rt=0;roadFrame(rLast)}else rRaf=requestAnimationFrame(roadFrame)}
+function roadGo(){sizeRoad();cancelAnimationFrame(rRaf);rLast=performance.now();if(reduce){rt=0;roadFrame(rLast)}else rRaf=requestAnimationFrame(roadFrame)}
+addEventListener('resize',sizeRoad);
+function showStart(){
+ cancelAnimationFrame(raf);$('res').hidden=true;$('game').hidden=true;
+ document.body.classList.add('idle');phase=0;
+ $('startTxt').textContent=mode==='dia'?'Viagem nº '+dayNum()+' de hoje: as mesmas 7 placas para todo mundo.':'Treino: 7 placas de 25 segundos. Acerte a UF ou cite municípios raros.';
+ $('start').hidden=false;try{$('startBtn').focus()}catch(e){}
+ if(reduce)roadFrame(performance.now());
+}
+$('startBtn').addEventListener('click',()=>{document.body.classList.remove('idle');$('start').hidden=true;boost=.8;next()});
 function marks(){
  $('marks').innerHTML=game.rounds.map((r,i)=>{const x=game.res[i];const cls=x?(x.pts?'a':'x'):(i===game.res.length?'on':'');return '<span class="'+cls+'">'+(x?x.pts:(r.t==='A'?'UF':'cite'))+'</span>'}).join('');
  setKm(total());
@@ -214,7 +233,7 @@ function marks(){
 function next(){
  cancelAnimationFrame(raf);$('res').hidden=true;$('tries').innerHTML='';
  marks();
- phase=Math.min(game.res.length,SKY.length-1);if(reduce)roadGo();
+ phase=Math.min(game.res.length,SKY.length-1);if(reduce)roadFrame(performance.now());
  {const sg=$('sign');sg.classList.remove('in');void sg.offsetWidth;sg.classList.add('in')}
  if(game.res.length>=ROUNDS){summary();return}
  const r=game.rounds[game.res.length];
