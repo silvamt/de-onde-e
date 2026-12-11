@@ -6,7 +6,7 @@ Público: geral. Teste inicial previsto com 5 a 10 conhecidos de fora da univers
 
 ## Estado em 11/12/2026
 
-Protótipo jogável, publicado como artifact do Claude (privado) em 09/12/2026. Ainda não está no GitHub Pages.
+Protótipo jogável, publicado como artifact do Claude (privado) em 09/12/2026 e no GitHub Pages em 11/12/2026: https://silvamt.github.io/de-onde-e/ (repositório público https://github.com/silvamt/de-onde-e, branch `main`, pasta raiz). Para atualizar o site: commit e `git push`; o Pages republica sozinho em cerca de 1 minuto.
 
 ## Arquivos
 
@@ -43,7 +43,7 @@ Fontes: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-bras
 ## Ideias para depois
 
 - Ranking diário, semanal e mensal.
-- Publicar no GitHub Pages e fazer o teste com conhecidos.
+- Fazer o teste com conhecidos.
 
 ## Para retomar com o Claude
 
