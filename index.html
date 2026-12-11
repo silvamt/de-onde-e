@@ -236,9 +236,9 @@ function roadFrame(now){
   if(me&&idle&&Math.floor(rt*2)%2===0){c.fillStyle='#ff3b30';c.fillRect(-6,-8,3,2);c.fillRect(3,-8,3,2)}
   if(me&&skid>.2){c.fillStyle='rgba(235,235,235,.7)';c.fillRect(-10,-3,3,2);c.fillRect(7,-3,3,2)}
   c.restore()};
- const myBy=H-4,myCx=rcx(1)+(dOn?-rhalf(1)*.3:0)+sw;
+ const myBy=dOn?H-6:H-4,myCx=rcx(1)+(dOn?-rhalf(1)*.3:0)+sw;
  let oBy=0,oCx=0,oSc=1;
- if(oppOn){oBy=oppDepth>=0?myBy+(hz+(H-hz)*.3-myBy)*oppDepth:myBy-oppDepth*10;const t=Math.max(0,Math.min(1,(oBy-hz)/(H-hz)));oSc=.35+.65*t;oCx=rcx(t)+rhalf(t)*.3}
+ if(oppOn){oBy=myBy-oppDepth*(oppDepth>0?11:6);const t=Math.max(0,Math.min(1,(oBy-hz)/(H-hz)));oSc=oppDepth>0?1-.2*oppDepth:1;oCx=rcx(t)+rhalf(t)*.3}
  if(oppOn&&oBy<myBy)car(oCx,oBy,oSc,'#3b82f6',0,false);
  car(myCx,myBy,1,'#ffcc29',0,true);
  if(oppOn&&oBy>=myBy)car(oCx,oBy,oSc,'#3b82f6',0,false);
