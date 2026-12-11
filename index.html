@@ -50,7 +50,8 @@ body.idle .top,body.idle main{visibility:hidden}
 .startcard p{margin:6px 0 14px;font-size:15px;color:#d5dcd7}
 .startcard .tabs{justify-content:center;margin-bottom:6px}
 .startcard .btn{width:100%;font-size:20px;background:var(--yellow);color:#122017;min-height:56px}
-.msg,.rule,.scale,.foot{background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:10px;padding:6px 12px}
+.how{margin-top:14px;text-align:left;font-size:14px}.how summary{cursor:pointer;font-weight:700;text-align:center;color:#d5dcd7}.how p{margin:8px 0 0;font-size:14px}.how .cred{font-size:12px;opacity:.8}
+.msg{background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:10px;padding:6px 12px}
 .sign.in{animation:appr .7s cubic-bezier(.2,.7,.2,1)}
 @keyframes appr{from{transform:scale(.3) translateY(-36px);opacity:.15}to{transform:none;opacity:1}}
 </style>
@@ -68,7 +69,7 @@ body.idle .top,body.idle main{visibility:hidden}
  </div>
 </header>
 <canvas id="road" aria-hidden="true"></canvas>
-<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button></div></div>
+<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button><details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
@@ -82,7 +83,6 @@ main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
 .timer i{display:block;height:100%;width:100%;background:var(--yellow);transform-origin:left}
 .timer.low i{background:var(--red)}
 .msg{text-align:center;font-weight:700;min-height:1.6em;margin:2px 0 12px}
-.rule{text-align:center;font-size:14px;color:var(--soft);margin:0 0 14px}
 </style>
 <main>
  <div id="game">
@@ -134,14 +134,8 @@ main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
 .sum{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
 .sum td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
 .sum td:last-child{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.scale{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft);margin:18px 0 0}
-.scale b{color:var(--ink)}
-.foot{font-size:13px;color:var(--soft);margin-top:18px}
 </style>
  <section class="res" id="res" hidden aria-live="polite"></section>
- <p class="rule" id="rule" style="margin-top:18px">Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p>
- <p class="scale">Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p>
- <p class="foot">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p>
 </main>
 
 <script src="data.js"></script>
@@ -324,7 +318,7 @@ function draw(cv,hl){
   const k=Math.cos(14*Math.PI/180),x0=-74.2,x1=-34.6,y0=5.6,y1=-33.9;
   const s=Math.min((W-12)/((x1-x0)*k),(H-12)/(y0-y1)),ox=(W-(x1-x0)*k*s)/2,oy=(H-(y0-y1)*s)/2;
   const P=(la,lo)=>[ox+(lo-x0)*k*s,oy+(y0-la)*s];
-  const cs=getComputedStyle(cv),soft=getComputedStyle(document.querySelector('.rule')).color,r=Math.max(1,s*.07);
+  const cs=getComputedStyle(cv),soft=getComputedStyle(document.body).color,r=Math.max(1,s*.07);
   for(const p of M){c.globalAlpha=p[1]===hl.uf?.95:.3;c.fillStyle=p[1]===hl.uf?'#0b6b3a':soft;const [x,y]=P(p[2],p[3]);c.fillRect(x-r/2,y-r/2,r,r)}
   c.globalAlpha=1;
   if(hl.pt!==undefined&&M[hl.pt]){const m=M[hl.pt],[x,y]=P(m[2],m[3]);
