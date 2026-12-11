@@ -95,7 +95,7 @@ body.idle .top,body.idle main{visibility:hidden}
  <button class="btn" id="dGo" type="button" hidden>Começar</button>
  <button class="alt" id="dBack" type="button">Voltar</button>
 </div>
-<details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
+<details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 25 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
@@ -194,7 +194,7 @@ try{store=JSON.parse(localStorage.getItem('deondee-v2')||'{}')}catch(e){store={}
 const save=()=>{try{localStorage.setItem('deondee-v2',JSON.stringify(store))}catch(e){}};
 
 function tierOf(i){const m=M[i],n=byUf[m[1]].length,r=rankIn[i],p=m[4]?0:(n>1?r/(n-1):0);
- const w=.6+.4*Math.log(n)/Math.log(853),pts=Math.max(10,Math.round((r===n-1&&n>1?100:10+85*p**1.5)*w));
+ const w=.75+.25*Math.log(n)/Math.log(853),pts=Math.max(25,Math.round((r===n-1&&n>1?100:25+70*p**1.2)*w));
  const label=r===n-1&&n>1?'O menor do estado':p<.05?'Óbvio':p<.25?'Conhecido':p<.6?'Raro':'Escondido';
  return [pts,label]}
 function makeRounds(rand){
@@ -445,7 +445,7 @@ function showRound(r){
   h='<h2>'+(r.pts?'+'+r.pts+' km':'Passou direto')+'</h2><p>'+esc(m[0])+' fica em <b>'+esc(u[1])+'</b> ('+u[2]+'), '+fmt(m[6])+' habitantes.</p>';
   if(cur.valid.length>1)h+='<p>Há municípios com esse nome em '+cur.valid.map(i=>U[i][0]).join(', ')+'; qualquer um valia.</p>';
  }else{const u=U[r.u],list=byUf[r.u],pool=list.filter(i=>i!==r.mi),ri=pool[Math.floor(Math.random()*pool.length)],alt=M[ri],at=tierOf(ri);
-  h=r.mi!==undefined?'<h2>+'+r.pts+' km</h2><span class="tier'+(r.pts===10?' t0':r.pts===100?' t100':'')+'">'+esc(r.label)+'</span><p>'+esc(M[r.mi][0])+': '+fmt(M[r.mi][6])+' habitantes, '+(rankIn[r.mi]+1)+'º de '+list.length+' em '+esc(u[1])+'.</p>':'<h2>O tempo acabou</h2>';
+  h=r.mi!==undefined?'<h2>+'+r.pts+' km</h2><span class="tier'+(r.label==='Óbvio'?' t0':r.label==='O menor do estado'?' t100':'')+'">'+esc(r.label)+'</span><p>'+esc(M[r.mi][0])+': '+fmt(M[r.mi][6])+' habitantes, '+(rankIn[r.mi]+1)+'º de '+list.length+' em '+esc(u[1])+'.</p>':'<h2>O tempo acabou</h2>';
   h+='<p>Outra resposta possível: <b>'+esc(alt[0])+'</b> ('+fmt(alt[6])+' hab.), que valeria '+at[0]+' km ('+esc(at[1].toLowerCase())+').</p>';
  }
 
@@ -464,7 +464,7 @@ function summary(){
  const box=$('res');box.hidden=false;
  box.innerHTML='<h2>'+fmt(tot)+' km rodados</h2><p>'+(game.duel?'':game.daily?'Viagem de hoje concluída. Volte amanhã para novas placas.':'Seu recorde no treino: '+fmt(Math.max(best,tot))+' km.')+'</p>'+(game.duel?'<p id="vs"></p>':'')+'<table class="sum">'+rows+'</table><div class="acts"><button class="btn" id="share">Copiar resultado</button>'+(game.duel?(duel&&duel.role==='host'?'<button class="btn ghost" id="again">Jogar de novo</button>':'')+'<button class="btn ghost" id="tr">Sair do duelo</button>':game.daily?'<button class="btn ghost" id="tr">Treinar mais</button>':'<button class="btn ghost" id="again">Nova viagem</button>')+'</div><p id="copied"></p>';
  $('share').addEventListener('click',async()=>{
-  const em=game.res.map(r=>r.t==='A'?(r.pts>=70?'🟩':r.pts?'🟨':'🟥'):(r.pts===100?'⭐':r.pts>=60?'🟦':r.pts?'⬜':'🟥')).join('');
+  const em=game.res.map(r=>r.t==='A'?(r.pts>=70?'🟩':r.pts?'🟨':'🟥'):(r.label==='O menor do estado'?'⭐':r.pts>=60?'🟦':r.pts?'⬜':'🟥')).join('');
   const txt=(game.daily?'De Onde É? nº '+dayNum():game.duel?'De Onde É? (duelo)':'De Onde É? (treino)')+'\n'+em+'\n'+fmt(tot)+' km rodados'+(game.duel&&duel&&duel.opp.n>=ROUNDS?' × '+fmt(duel.opp.total)+' km':'');
   try{await navigator.clipboard.writeText(txt);$('copied').textContent='Resultado copiado.'}catch(e){$('copied').textContent=txt}
  });
