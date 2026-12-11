@@ -38,13 +38,7 @@ Fontes: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-bras
 
 ## Pendências
 
-- **Animação, como no Krillion, com cara de Enduro (Atari).** O jogo hoje não tem animação. A ideia do Marcus: algo que lembre o Enduro do Atari 2600, combinando com o tema de estrada e "km rodados". Sugestões para quando for implementar:
-  - Uma faixa de estrada em perspectiva, em pixel art, com as faixas laterais correndo, por trás ou abaixo das placas.
-  - Um carrinho que acelera ao acertar e derrapa ou perde velocidade ao errar.
-  - O hodômetro dos km girando a cada placa, no estilo do contador do Enduro.
-  - As cores do céu mudando ao longo das 7 placas (manhã, tarde, pôr do sol, noite, neblina), como os ciclos de dia do Enduro.
-  - Cada nova placa verde surgindo ao longe e crescendo até a tela, como se o carro se aproximasse dela.
-  - Usar só CSS e canvas, sem imagens copiadas do jogo original (visual próprio, apenas inspirado).
+- **Animação estilo Enduro: primeira versão feita (2026-12-11).** Já existem: estrada em perspectiva em pixel art (canvas `#road`, função `roadFrame`), carrinho que acelera ao acertar e derrapa ao errar, céu e cenário que mudam a cada placa (array `SKY`: manhã, meio-dia, tarde, pôr do sol, crepúsculo, noite, neblina), hodômetro de km que rola (`setKm`) e placa que se aproxima ao surgir (CSS `.sign.in`). Respeita `prefers-reduced-motion`. Falta: ajustar visual e ritmo depois de jogar em celular, e decidir se o carrinho deve ter mais detalhes ou sons.
 
 ## Ideias para depois
 
