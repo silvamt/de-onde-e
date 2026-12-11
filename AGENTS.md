@@ -4,19 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Finalidade
 
-"De Onde É?": jogo diário de geografia do Brasil, visual de placa de estrada, pontos em "km rodados". Regras do jogo, formato do `data.json`, decisões e pendências estão no `README.md`; leia-o antes de mudar qualquer coisa e mantenha-o atualizado.
+"De Onde É?": jogo diário de geografia do Brasil, visual de placa de estrada, pontos em "km rodados". Regras do jogo, formato do `data.js`, decisões e pendências estão no `README.md`; leia-o antes de mudar qualquer coisa e mantenha-o atualizado.
 
 ## Estado da pasta
 
-`index.html` (jogo inteiro: HTML, CSS e JS num arquivo) e `data.json` (27 UFs e 5.571 municípios) foram recuperados em 2026-12-11 do artifact privado do Claude publicado em 09/12/2026, com SHA-256 idêntico. O artifact é só uma cópia publicada: a fonte de trabalho é esta pasta, e mudanças aqui não chegam ao artifact sem republicar.
+`index.html` (jogo inteiro: HTML, CSS e JS num arquivo) e `data.js` (27 UFs e 5.571 municípios) vieram do artifact privado do Claude publicado em 09/12/2026. Em 2026-12-11 o `data.json` virou `data.js` (`window.DATA`) porque o `fetch` é bloqueado ao abrir o `index.html` direto do disco; o conteúdo é o mesmo. O artifact é só uma cópia publicada: a fonte de trabalho é esta pasta, e mudanças aqui não chegam ao artifact sem republicar.
 
 ## Comandos
 
-Não há build, lint nem testes. Para rodar localmente (o `fetch('data.json')` falha com `file://`):
-
-```
-python3 -m http.server   # nesta pasta, depois abrir http://localhost:8000
-```
+Não há build, lint nem testes. Para rodar, abrir o `index.html` direto no navegador (o `data.js` é carregado por `<script>`, sem `fetch`).
 
 ## Arquitetura
 

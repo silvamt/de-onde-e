@@ -130,6 +130,7 @@ main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
  <p class="foot">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p>
 </main>
 
+<script src="data.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -271,12 +272,13 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-u]')
 $('ask').addEventListener('submit',e=>{e.preventDefault();cite($('answer').value.trim())});
 document.addEventListener('keydown',e=>{if(!cur||cur.done||cur.t!=='A'||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT')return;window.__k=((window.__k||'')+e.key.toUpperCase()).slice(-2);const i=U.findIndex(u=>u[0]===window.__k);if(i>=0){guessUf(i);window.__k=''}});
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
-fetch('data.json').then(r=>r.json()).then(d=>{
+try{
+ const d=window.DATA;
  U=d.U;M=d.M;byUf=U.map(()=>[]);
  M.forEach((m,i)=>{(byName[norm(m[0])]||(byName[norm(m[0])]=[])).push(m[1]);byUf[m[1]].push(i)});
  byUf.forEach(l=>{l.sort((a,b)=>M[b][6]-M[a][6]);l.forEach((i,r)=>rankIn[i]=r)});
  newGame();
-}).catch(()=>{$('msg').textContent='Não foi possível carregar os municípios. Recarregue a página.'});
+}catch(e){$('msg').textContent='Não foi possível carregar os municípios. Recarregue a página.'}
 }
 </script>
 </body>

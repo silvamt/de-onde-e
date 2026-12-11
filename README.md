@@ -11,9 +11,9 @@ Protótipo jogável, publicado como artifact do Claude (privado) em 09/12/2026. 
 ## Arquivos
 
 - `index.html`: o jogo inteiro (HTML, CSS e JavaScript num arquivo só, sem dependências além da fonte Overpass do Google Fonts).
-- `data.json`: os municípios. O jogo carrega esse arquivo com `fetch('data.json')`, então os dois precisam ficar na mesma pasta e ser servidos por um servidor web (abrir o `index.html` direto do disco pode bloquear o `fetch`). Para testar localmente: `python3 -m http.server` nesta pasta e abrir http://localhost:8000.
+- `data.js`: os municípios, como `window.DATA = {...};`, carregado por `<script src="data.js">` antes do script do jogo. Os dois arquivos precisam ficar na mesma pasta. Funciona abrindo o `index.html` direto do disco (duplo clique), sem servidor.
 
-### Formato do `data.json`
+### Formato do `data.js` (objeto `window.DATA`)
 
 - `U`: 27 UFs, cada uma `[sigla, nome, região, latitude, longitude]`.
 - `M`: 5.571 municípios, cada um `[nome, índice da UF em U, latitude, longitude, capital (1/0), DDD, população, campo extra não usado pelo jogo]`.
