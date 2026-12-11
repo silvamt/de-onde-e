@@ -38,7 +38,7 @@ Fontes: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-bras
 
 ## Pendências
 
-- **Animação estilo Enduro: primeira versão feita (2026-12-11).** Já existem: estrada em perspectiva em pixel art (canvas `#road`, função `roadFrame`), carrinho que acelera ao acertar e derrapa ao errar, céu e cenário que mudam a cada placa (array `SKY`: manhã, meio-dia, tarde, pôr do sol, crepúsculo, noite, neblina), hodômetro de km que rola (`setKm`) e placa que se aproxima ao surgir (CSS `.sign.in`). Respeita `prefers-reduced-motion`. Falta: ajustar visual e ritmo depois de jogar em celular, e decidir se o carrinho deve ter mais detalhes ou sons.
+- Nenhuma. A animação estilo Enduro foi aprovada em 11/12/2026 após teste no celular (estrada em pixel art no canvas `#road`, função `roadFrame`; céu por placa no array `SKY`; hodômetro em `setKm`; placa que se aproxima em `.sign.in`; respeita `prefers-reduced-motion`).
 
 ## Ideias para depois
 
