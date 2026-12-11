@@ -159,6 +159,12 @@ main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
 .tier.t0{background:var(--key);color:var(--ink)}
 .tier.t100{background:var(--green);color:#fff}
 .res p{margin:4px 0}
+.omk .mk{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:10px 0 6px}
+.omk .mk i{font-style:normal;font-weight:800;font-size:13px;text-align:center;padding:7px 0;border-radius:6px;background:var(--key)}
+.omk .mk i.ok{background:var(--green);color:#fff}
+.omk .mk i.no{background:var(--red);color:#fff}
+.omk .mk i.op{outline:3px solid #3b82f6;outline-offset:-1px}
+.omk .lg{font-size:13px;color:var(--soft);margin:2px 0 6px}
 .fig{position:relative;height:clamp(220px,46vw,300px);margin:10px 0}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -300,7 +306,7 @@ function wire(c){
 async function duelHost(){
  audioInit();dStatus('Conectando…');
  try{await loadPeer()}catch(e){dStatus('Sem internet para abrir a sala. Tente de novo.');return}
- duelClose();const code=genCode();duel={role:'host',code,peer:null,conn:null,opp:blank(),left:false};
+ duelClose();const code=genCode();duel={role:'host',code,peer:null,conn:null,opp:blank(),rounds:{},left:false};
  const peer=new Peer('deondee-'+code);duel.peer=peer;
  $('dHost').hidden=true;$('dCode').parentElement.hidden=true;
  peer.on('open',()=>{$('dStatus').innerHTML='Código da sala:<div class="code">'+code+'</div>Passe o código ao adversário e espere ele entrar.'});
@@ -311,7 +317,7 @@ async function duelJoin(){
  audioInit();const code=$('dCode').value.trim().toUpperCase();if(code.length!==5){dStatus('Digite o código de 5 caracteres.');return}
  dStatus('Conectando…');
  try{await loadPeer()}catch(e){dStatus('Sem internet para entrar na sala. Tente de novo.');return}
- duelClose();duel={role:'guest',code,peer:null,conn:null,opp:blank(),left:false};
+ duelClose();duel={role:'guest',code,peer:null,conn:null,opp:blank(),rounds:{},left:false};
  const peer=new Peer();duel.peer=peer;
  const tm=setTimeout(()=>{if(duel&&duel.peer===peer&&!(duel.conn&&duel.conn.open))dStatus('Não consegui conectar. Confira o código e a internet dos dois.')},12000);
  peer.on('open',()=>{const c=peer.connect('deondee-'+code,{reliable:true});duel.conn=c;wire(c);c.on('open',()=>{clearTimeout(tm);dStatus('Conectado. Espere o anfitrião começar.');$('dHost').hidden=true;$('dCode').parentElement.hidden=true})});
@@ -320,7 +326,7 @@ async function duelJoin(){
 function duelStart(){const seed=1+Math.floor(Math.random()*1e9);duelSend({t:'start',seed});beginDuel(seed)}
 function beginDuel(seed){
  if(!duel)return;clearTimeout(adv);cancelAnimationFrame(raf);
- duel.opp=blank();duel.left=duel.left&&!(duel.conn&&duel.conn.open);
+ duel.opp=blank();duel.rounds={};duel.left=duel.left&&!(duel.conn&&duel.conn.open);
  game={rounds:makeRounds(rng(seed)),res:[],daily:false,duel:true};
  $('res').hidden=true;$('start').hidden=true;document.body.classList.remove('idle');
  oppUI();next0();
@@ -329,7 +335,24 @@ function next0(){drive(1300,true,next)}
 function onDuelData(d){
  if(!d||!duel)return;
  if(d.t==='start'&&duel.role==='guest'&&Number.isInteger(d.seed)&&d.seed>0)beginDuel(d.seed);
- else if(d.t==='prog'&&Number.isFinite(d.n)&&Number.isFinite(d.total)){duel.opp={n:Math.max(0,Math.min(ROUNDS,d.n|0)),total:Math.max(-999,Math.min(9999,d.total|0))};duel.left=false;oppUI()}
+ else if(d.t==='prog'&&Number.isFinite(d.n)&&Number.isFinite(d.total)){duel.opp={n:Math.max(0,Math.min(ROUNDS,d.n|0)),total:Math.max(-999,Math.min(9999,d.total|0))};duel.left=false;
+  const i=d.i;if(Number.isInteger(i)&&i>=0&&i<ROUNDS){
+   const g=Array.isArray(d.g)?d.g.filter(k=>Number.isInteger(k)&&k>=0&&k<U.length).slice(0,3):[];
+   const mi=Number.isInteger(d.mi)&&d.mi>=0&&d.mi<M.length?d.mi:undefined;
+   duel.rounds[i]={g,mi,pts:Number.isFinite(d.pts)?Math.max(0,Math.min(999,d.pts|0)):0}}
+  oppUI();oppMark()}
+}
+let shownIdx=-1;
+function oppMark(){
+ const box=$('omk');if(!box||!duel||!game||!game.duel)return;
+ const i=shownIdx,o=duel.rounds&&duel.rounds[i],my=game.res[i],rd=game.rounds[i];if(!my||!rd)return;
+ if(!o){box.innerHTML='<p class="lg">O adversário ainda não respondeu esta placa.</p>';return}
+ if(rd.t==='A'){
+  const valid=new Set(byName[norm(M[rd.m][0])]),mine=new Set(my.g||[]),op=new Set(o.g);
+  box.innerHTML='<div class="mk">'+U.map((u,k)=>'<i class="'+(valid.has(k)?'ok ':'')+(mine.has(k)&&!valid.has(k)?'no ':'')+(op.has(k)?'op':'')+'">'+u[0]+'</i>').join('')+'</div><p class="lg">Verde: UF certa · vermelho: seu erro · contorno azul: chutes do adversário ('+(o.g.map(k=>U[k][0]).join(', ')||'nenhum')+'), '+(o.pts?'+'+o.pts+' km':'sem acerto')+'.</p>';
+ }else{
+  box.innerHTML=o.mi!==undefined?'<p class="lg">O adversário citou <b>'+esc(M[o.mi][0])+'</b> ('+fmt(M[o.mi][6])+' hab.): +'+o.pts+' km.</p>':'<p class="lg">O adversário não achou resposta nesta placa.</p>';
+ }
 }
 function vsHTML(){
  const you=total(),o=duel.opp;
@@ -408,10 +431,11 @@ function cite(txt){
 function end(pts,info){
  if(cur.done)return;cur.done=true;cancelAnimationFrame(raf);
  const r={t:cur.t,pts,m:cur.m,u:cur.u};
+ if(cur.t==='A')r.g=cur.errs.map(e=>e.u).concat(pts>0&&info?[info.ui]:[]);
  if(cur.t==='B'&&info){r.mi=info.mi;r.label=info.label}
  game.res.push(r);if(game.daily)save();
  if(pts>0)sndOk();else sndBad();
- if(game.duel)duelSend({t:'prog',n:game.res.length,total:total()});
+ if(game.duel)duelSend({t:'prog',n:game.res.length,total:total(),i:game.res.length-1,g:r.g,mi:r.mi,pts:r.pts});
  marks();$('game').hidden=true;showRound(r,info);
 }
 function showRound(r){
@@ -424,9 +448,12 @@ function showRound(r){
   h=r.mi!==undefined?'<h2>+'+r.pts+' km</h2><span class="tier'+(r.pts===10?' t0':r.pts===100?' t100':'')+'">'+esc(r.label)+'</span><p>'+esc(M[r.mi][0])+': '+fmt(M[r.mi][6])+' habitantes, '+(rankIn[r.mi]+1)+'º de '+list.length+' em '+esc(u[1])+'.</p>':'<h2>O tempo acabou</h2>';
   h+='<p>Outra resposta possível: <b>'+esc(alt[0])+'</b> ('+fmt(alt[6])+' hab.), que valeria '+at[0]+' km ('+esc(at[1].toLowerCase())+').</p>';
  }
+
+ if(game.duel)h+='<div class="omk" id="omk"></div>';
  h+='<div class="fig"><canvas id="map" aria-label="Mapa de pontos dos municípios"></canvas></div><div class="acts"><button class="btn" id="go">'+(game.res.length>=ROUNDS?'Ver resultado':'Próxima placa')+'</button></div>';
  box.innerHTML=h;
  const hl=r.t==='A'?{uf:M[r.m][1],pt:r.m}:{uf:r.u,pt:r.mi};
+ shownIdx=game.res.length-1;if(game.duel)oppMark();
  draw($('map'),hl);$('go').addEventListener('click',()=>{$('res').hidden=true;drive(r.pts>0?1800:1300,r.pts>0,next)});try{$('go').focus()}catch(e){}
 }
 function summary(){
