@@ -46,6 +46,7 @@ h1{font-weight:900;font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacin
 body.idle .top,body.idle main{visibility:hidden}
 #start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:flex-start;padding:max(8vh,24px) 16px 0;pointer-events:none}
 .startcard{pointer-events:auto;background:rgba(35,40,43,.92);color:#fff;border:4px solid #fff;border-radius:16px;padding:20px 20px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 -4px rgba(0,0,0,.25)}
+.tabs .snd{min-width:44px;padding:8px 10px}
 .startcard h2{margin:0 0 6px;font-weight:900;font-size:clamp(34px,9vw,48px);line-height:1.05}
 .startcard p{margin:6px 0 14px;font-size:15px;color:#d5dcd7}
 .startcard .tabs{justify-content:center;margin-bottom:6px}
@@ -61,6 +62,7 @@ body.idle .top,body.idle main{visibility:hidden}
   <nav class="tabs" aria-label="Modo de jogo">
    <button id="m-treino" data-m="treino" aria-pressed="true">Treino</button>
    <button id="m-dia" data-m="dia" aria-pressed="false">Diário</button>
+   <button class="snd" type="button" aria-label="Som" title="Som"></button>
   </nav>
  </div>
  <div class="trip">
@@ -69,7 +71,7 @@ body.idle .top,body.idle main{visibility:hidden}
  </div>
 </header>
 <canvas id="road" aria-hidden="true"></canvas>
-<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button><details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
+<div id="start" hidden><div class="startcard"><h2>De Onde É?</h2><p id="startTxt"></p><nav class="tabs" aria-label="Modo de jogo"><button data-m="treino" aria-pressed="true">Treino</button><button data-m="dia" aria-pressed="false">Diário</button><button class="snd" type="button" aria-label="Som" title="Som"></button></nav><button class="btn" id="startBtn" type="button">Iniciar viagem</button><details class="how"><summary>Como jogar</summary><p>Placas ímpares: acerte a UF do município (até 3 chutes). Placas pares: cite um município do estado; quanto menor e menos lembrado, mais km.</p><p>Nas placas de citar, os km crescem à medida que o município desce no ranking de população do estado: 10 km para a capital, até 100 km para o menor. Estados com poucos municípios valem menos, porque é mais fácil lembrar dos pequenos.</p><p class="cred">Protótipo. Dados: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-brasileiros; população do Censo 2022 (IBGE) via pacote municipios-br (CC0). A raridade é medida pela população dentro do estado.</p></details></div></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:22px max(4vw,16px) 40px}
@@ -189,7 +191,7 @@ function roadFrame(now){
  const dt=Math.min(.05,(now-rLast)/1000||0);rLast=now;rt+=dt;
  const idle=document.body.classList.contains('idle');
  boost*=Math.pow(.35,dt);skid*=Math.pow(.3,dt);
- const v=idle?0:now>driveUntil?MINV:Math.max(.25,1.2+boost-skid*1.1);spd+=(v-spd)*Math.min(1,dt*(idle?3:v<=MINV?8:5));if(spd<.003)spd=0;rz+=spd*dt*5;
+ const v=idle?0:now>driveUntil?MINV:Math.max(.25,1.2+boost-skid*1.1);spd+=(v-spd)*Math.min(1,dt*(idle?3:v<=MINV?8:5));if(spd<.003)spd=0;rz+=spd*dt*5;engineSound(spd);
  const W=RW,H=RH,hz=Math.round(H*.4),sc=H/40,s=SKY[phase],c=rc;
  const g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,s[0]);g.addColorStop(1,s[1]);c.fillStyle=g;c.fillRect(0,0,W,hz);
  if(phase===5||phase===4){c.fillStyle='#fff';c.globalAlpha=phase===5?.9:.35;for(let i=0;i<W/6;i++){c.fillRect((i*37+11)%W,(i*17)%Math.max(4,hz-8),1,1)}c.globalAlpha=1}
@@ -223,8 +225,28 @@ function showStart(){
  $('start').hidden=false;try{$('startBtn').focus()}catch(e){}
  if(reduce)roadFrame(performance.now());
 }
+// Áudio sintetizado, bem leve (sem arquivos). Começa no clique de Iniciar.
+let AC=null,eng=null,engG=null,muted=!!store.mute;
+function audioInit(){
+ if(AC){AC.resume&&AC.resume();return}
+ try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  eng=AC.createOscillator();eng.type='sawtooth';eng.frequency.value=48;
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=180;
+  engG=AC.createGain();engG.gain.value=0;eng.connect(f);f.connect(engG);engG.connect(AC.destination);eng.start()}catch(e){AC=null}
+}
+function beep(f,d,type,vol,delay){
+ if(!AC||muted)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+const sndOk=()=>{beep(660,.14,'sine',.05);beep(880,.2,'sine',.05,.1)};
+const sndBad=()=>{beep(200,.22,'triangle',.06);beep(150,.25,'triangle',.05,.12)};
+const sndMiss=()=>beep(210,.09,'triangle',.04);
+function engineSound(s){if(!AC||!engG)return;const t=AC.currentTime;engG.gain.setTargetAtTime(muted||s<.01?0:.012+.02*Math.min(1,s/1.6),t,.1);eng.frequency.setTargetAtTime(46+s*34,t,.1)}
+function paintSnd(){document.querySelectorAll('.snd').forEach(b=>{b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-pressed',String(!muted));b.title=muted?'Som desligado':'Som ligado'})}
+document.querySelectorAll('.snd').forEach(b=>b.addEventListener('click',()=>{muted=!muted;store.mute=muted;save();paintSnd();if(!muted){audioInit();sndMiss()}}));
+paintSnd();
 function drive(ms,ok,after){clearTimeout(adv);boost=ok?1.8:0;skid=ok?0:1;driveUntil=performance.now()+ms;adv=setTimeout(after,ms)}
-$('startBtn').addEventListener('click',()=>{document.body.classList.remove('idle');$('start').hidden=true;drive(1300,true,next)});
+$('startBtn').addEventListener('click',()=>{audioInit();document.body.classList.remove('idle');$('start').hidden=true;drive(1300,true,next)});
 function marks(){
  $('marks').innerHTML=game.rounds.map((r,i)=>{const x=game.res[i];const cls=x?(x.pts?'a':'x'):(i===game.res.length?'on':'');return '<span class="'+cls+'">'+(x?x.pts:(r.t==='A'?'UF':'cite'))+'</span>'}).join('');
  setKm(total());
@@ -265,7 +287,7 @@ function guessUf(ui){
  const m=M[cur.m];
  if(cur.valid.includes(ui)){const pts=Math.round((40+60*left()/T)*[1,.5,.25][cur.errs.length]);end(pts,{ui});return}
  const d=Math.round(hav(U[ui][3],U[ui][4],m[2],m[3])),a=ARW[Math.round(bear(U[ui][3],U[ui][4],m[2],m[3])/45)%8];
- cur.errs.push({u:ui,d,a});pad();
+ cur.errs.push({u:ui,d,a});pad();sndMiss();
  if(cur.errs.length>=3){end(0,null);return}
  $('sHint').innerHTML=cur.errs.map((e,k)=>'<span'+(k===cur.errs.length-1?' class="last"':'')+'>'+'<b>'+e.a+'</b> '+fmt(e.d)+' km</span>').join('');$('sHint').hidden=false;
  $('msg').textContent='Não é '+U[ui][0]+'. '+(3-cur.errs.length)+' chute'+(cur.errs.length===2?'':'s')+' restante'+(cur.errs.length===2?'':'s')+'.';
@@ -285,6 +307,7 @@ function end(pts,info){
  const r={t:cur.t,pts,m:cur.m,u:cur.u};
  if(cur.t==='B'&&info){r.mi=info.mi;r.label=info.label}
  game.res.push(r);if(game.daily)save();
+ if(pts>0)sndOk();else sndBad();
  marks();$('game').hidden=true;showRound(r,info);
 }
 function showRound(r){
