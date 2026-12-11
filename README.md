@@ -38,7 +38,8 @@ Fontes: municípios, coordenadas e DDD do projeto aberto kelvins/municipios-bras
 
 ## Pendências
 
-- Nenhuma. A animação estilo Enduro foi aprovada em 11/12/2026 após teste no celular (estrada em pixel art no canvas `#road`, função `roadFrame`; céu por placa no array `SKY`; hodômetro em `setKm`; placa que se aproxima em `.sign.in`; respeita `prefers-reduced-motion`).
+- App ainda longe de pronto (Marcus, 11/12/2026). A velocidade da estrada da animação estilo Enduro foi aprovada no celular; o resto da animação e do jogo segue em aberto. Existem: estrada em pixel art (canvas `#road`, `roadFrame`), céu por placa (`SKY`), hodômetro (`setKm`), placa que se aproxima (`.sign.in`), respeito a `prefers-reduced-motion`.
+- [INFORMAR: o que falta para o app ficar pronto, segundo o Marcus]
 
 ## Ideias para depois
 
